@@ -1,9 +1,6 @@
-mod vec3;
-mod ball;
-
 use std::time::Instant;
-use crate::vec3::Vec3;
-use crate::ball::Ball;
+use atlas::vec3::Vec3;
+use atlas::ball::Ball;
 
 ///// Main Function /////
 fn main() {

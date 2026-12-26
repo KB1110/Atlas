@@ -1,4 +1,4 @@
-use std::ops::{Add, AddAssign, Sub, SubAssign, Mul, MulAssign};
+use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 // World axes: x and y are the ground, z is up
 #[derive(Clone, Copy)]
@@ -9,7 +9,7 @@ pub struct Vec3 {
 }
 
 impl Vec3 {
-    pub fn new(x: f64, y: f64, z:f64) -> Self {
+    pub fn new(x: f64, y: f64, z: f64) -> Self {
         return Vec3 { x: x, y: y, z: z };
     }
 
@@ -18,8 +18,21 @@ impl Vec3 {
     }
 
     pub fn magnitude(&self) -> f64 {
-        let mag_squared: f64 = (self.x * self.x) + (self.y * self.y) + (self.z * self.z);
+        let mag_squared: f64 = self.x * self.x + self.y * self.y + self.z * self.z;
         return mag_squared.sqrt();
+    }
+
+    pub fn normalize(&self) -> Self {
+        let mag: f64 = self.magnitude();
+        if mag == 0.0 {
+            return Vec3::zeros();
+        } else {
+            return Vec3::new(self.x / mag, self.y / mag, self.z / mag);
+        }
+    }
+
+    pub fn dot(&self, other: Self) -> f64 {
+        return self.x * other.x + self.y * other.y + self.z * other.z;
     }
 }
 
@@ -73,6 +86,13 @@ impl MulAssign<f64> for Vec3 {
     }
 }
 
+impl Neg for Vec3 {
+    type Output = Self;
+    fn neg(self) -> Self {
+        return Vec3::new(-self.x, -self.y, -self.z);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,7 +103,7 @@ mod tests {
 
     #[test]
     fn test_vec3_new() {
-        let v = Vec3::new(1.0, -2.0, 3.5);
+        let v: Vec3 = Vec3::new(1.0, -2.0, 3.5);
         assert_vec3_eq(v, 1.0, -2.0, 3.5);
     }
 
@@ -94,7 +114,7 @@ mod tests {
 
     #[test]
     fn test_vec3_magnitude() {
-        let v = Vec3::new(3.0, 4.0, 0.0);
+        let v: Vec3 = Vec3::new(3.0, 4.0, 0.0);
         assert_eq!(v.magnitude(), 5.0);
     }
 
@@ -106,9 +126,9 @@ mod tests {
 
     #[test]
     fn test_vec3_clone_copy() {
-        let a = Vec3::new(1.0, 2.0, 3.0);
-        let b = a; // Copy: `a` is still usable afterwards
-        let c = a.clone();
+        let a: Vec3 = Vec3::new(1.0, 2.0, 3.0);
+        let b: Vec3 = a; // Copy: `a` is still usable afterwards
+        let c: Vec3 = a.clone();
         assert_vec3_eq(a, 1.0, 2.0, 3.0);
         assert_vec3_eq(b, 1.0, 2.0, 3.0);
         assert_vec3_eq(c, 1.0, 2.0, 3.0);
@@ -116,46 +136,87 @@ mod tests {
 
     #[test]
     fn test_vec3_add() {
-        let v = Vec3::new(1.0, 2.0, 3.0) + Vec3::new(4.0, -5.0, 0.5);
+        let v: Vec3 = Vec3::new(1.0, 2.0, 3.0) + Vec3::new(4.0, -5.0, 0.5);
         assert_vec3_eq(v, 5.0, -3.0, 3.5);
     }
 
     #[test]
     fn test_vec3_add_assign() {
-        let mut v = Vec3::new(1.0, 2.0, 3.0);
+        let mut v: Vec3 = Vec3::new(1.0, 2.0, 3.0);
         v += Vec3::new(4.0, -5.0, 0.5);
         assert_vec3_eq(v, 5.0, -3.0, 3.5);
     }
 
     #[test]
     fn test_vec3_sub() {
-        let v = Vec3::new(1.0, 2.0, 3.0) - Vec3::new(4.0, -5.0, 0.5);
+        let v: Vec3 = Vec3::new(1.0, 2.0, 3.0) - Vec3::new(4.0, -5.0, 0.5);
         assert_vec3_eq(v, -3.0, 7.0, 2.5);
     }
 
     #[test]
     fn test_vec3_sub_assign() {
-        let mut v = Vec3::new(1.0, 2.0, 3.0);
+        let mut v: Vec3 = Vec3::new(1.0, 2.0, 3.0);
         v -= Vec3::new(4.0, -5.0, 0.5);
         assert_vec3_eq(v, -3.0, 7.0, 2.5);
     }
 
     #[test]
     fn test_vec3_mul_scalar() {
-        let v = Vec3::new(1.0, -2.0, 3.0) * 2.0;
+        let v: Vec3 = Vec3::new(1.0, -2.0, 3.0) * 2.0;
         assert_vec3_eq(v, 2.0, -4.0, 6.0);
     }
 
     #[test]
     fn test_scalar_mul_vec3() {
-        let v = 2.0 * Vec3::new(1.0, -2.0, 3.0);
+        let v: Vec3 = 2.0 * Vec3::new(1.0, -2.0, 3.0);
         assert_vec3_eq(v, 2.0, -4.0, 6.0);
     }
 
     #[test]
     fn test_vec3_mul_assign() {
-        let mut v = Vec3::new(1.0, -2.0, 3.0);
+        let mut v: Vec3 = Vec3::new(1.0, -2.0, 3.0);
         v *= -0.5;
         assert_vec3_eq(v, -0.5, 1.0, -1.5);
+    }
+
+    #[test]
+    fn test_vec3_normalize() {
+        let v: Vec3 = Vec3::new(3.0, 0.0, 4.0).normalize();
+        assert_vec3_eq(v, 0.6, 0.0, 0.8);
+    }
+
+    #[test]
+    fn test_vec3_normalize_is_unit_length() {
+        let v: Vec3 = Vec3::new(2.0, -3.0, 6.0).normalize();
+        assert!((v.magnitude() - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_vec3_normalize_zero_is_zero() {
+        assert_vec3_eq(Vec3::zeros().normalize(), 0.0, 0.0, 0.0);
+    }
+
+    #[test]
+    fn test_vec3_dot() {
+        let d: f64 = Vec3::new(1.0, 2.0, 3.0).dot(Vec3::new(4.0, -5.0, 6.0));
+        assert_eq!(d, 12.0);
+    }
+
+    #[test]
+    fn test_vec3_dot_perpendicular_is_zero() {
+        let d: f64 = Vec3::new(1.0, 0.0, 0.0).dot(Vec3::new(0.0, 0.0, 1.0));
+        assert_eq!(d, 0.0);
+    }
+
+    #[test]
+    fn test_vec3_dot_with_self_is_magnitude_squared() {
+        let v: Vec3 = Vec3::new(2.0, -3.0, 6.0);
+        assert_eq!(v.dot(v), 49.0);
+    }
+
+    #[test]
+    fn test_vec3_neg() {
+        let v: Vec3 = -Vec3::new(1.0, -2.0, 0.0);
+        assert_vec3_eq(v, -1.0, 2.0, -0.0);
     }
 }

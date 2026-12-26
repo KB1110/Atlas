@@ -8,7 +8,11 @@ pub struct Ball {
 
 impl Ball {
     pub fn new(position: Vec3) -> Self {
-        return Ball {position, velocity: Vec3::zeros(), radius: 1.0};
+        return Ball {
+            position,
+            velocity: Vec3::zeros(),
+            radius: 1.0,
+        };
     }
 
     pub fn with_velocity(mut self, velocity: Vec3) -> Self {
@@ -27,7 +31,7 @@ impl Ball {
 
         if self.position.z <= 0.0 {
             let speed_z: f64 = self.velocity.z.abs();
-            if speed_z >= (gravity.z.abs() * dt * 2.0) {
+            if speed_z >= gravity.z.abs() * dt * 2.0 {
                 self.velocity.z *= -restitution;
             } else {
                 self.velocity.z = 0.0;
@@ -38,11 +42,11 @@ impl Ball {
             let push: f64 = speed_z + self.velocity.z;
             let xy_speed: f64 = Vec3::new(self.velocity.x, self.velocity.y, 0.0).magnitude();
             let xy_speed_lost: f64 = friction * push;
-            let new_xy_speed: f64 = 0.0_f64.max(xy_speed - xy_speed_lost);
+            let new_xy_speed: f64 = (0.0_f64).max(xy_speed - xy_speed_lost);
 
             if xy_speed != 0.0 {
-                self.velocity.x *= new_xy_speed/xy_speed;
-                self.velocity.y *= new_xy_speed/xy_speed;
+                self.velocity.x *= new_xy_speed / xy_speed;
+                self.velocity.y *= new_xy_speed / xy_speed;
             }
         }
     }
@@ -81,7 +85,8 @@ mod tests {
     fn test_xy_friction_nan() {
         let p = SimParams::default();
 
-        let mut ball: Ball = Ball::new(Vec3::new(0.0, 0.0, 10.0)).with_velocity(Vec3::new(5.0, 0.0, 0.0));
+        let mut ball: Ball =
+            Ball::new(Vec3::new(0.0, 0.0, 10.0)).with_velocity(Vec3::new(5.0, 0.0, 0.0));
         for _ in 0..100 {
             ball.step(p.gravity, p.dt, p.restitution, p.friction);
         }
@@ -92,14 +97,15 @@ mod tests {
     fn test_friction_stops_ball() {
         let p = SimParams::default();
 
-        let mut ball: Ball = Ball::new(Vec3::new(0.0, 0.0, 10.0)).with_velocity(Vec3::new(3.0, 4.0, 0.0));
+        let mut ball: Ball =
+            Ball::new(Vec3::new(0.0, 0.0, 10.0)).with_velocity(Vec3::new(3.0, 4.0, 0.0));
         for _ in 0..100 {
             ball.step(p.gravity, p.dt, p.restitution, p.friction);
         }
         assert_eq!(ball.velocity.x, 0.0);
         assert_eq!(ball.velocity.y, 0.0);
     }
-    
+
     #[test]
     fn test_ball_comes_to_rest_no_jitter() {
         let p = SimParams::default();

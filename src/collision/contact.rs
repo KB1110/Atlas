@@ -1,5 +1,5 @@
-use crate::shape::Shape;
-use crate::vec3::Vec3;
+use crate::collision::shape::Shape;
+use crate::math::vec3::Vec3;
 
 pub struct Contact {
     pub normal: Vec3,

@@ -1,5 +1,5 @@
-use crate::collider::Collider;
-use crate::vec3::Vec3;
+use crate::math::vec3::Vec3;
+use crate::rigid::collider::Collider;
 
 pub struct RigidBody {
     pub position: Vec3,
@@ -44,7 +44,7 @@ impl RigidBody {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shape::Shape;
+    use crate::collision::shape::Shape;
 
     #[test]
     fn test_rigid_body_new_defaults() {

@@ -1,5 +1,5 @@
-use atlas::ball::Ball;
-use atlas::vec3::Vec3;
+use atlas::math::vec3::Vec3;
+use atlas::rigid::ball::Ball;
 use std::time::Instant;
 
 ///// Main Function /////

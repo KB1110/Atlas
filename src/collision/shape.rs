@@ -1,4 +1,4 @@
-use crate::vec3::Vec3;
+use crate::math::vec3::Vec3;
 
 pub enum Shape {
     Sphere { radius: f64 },

@@ -1,6 +1,6 @@
 use crate::collision::contact::{Contact, find_contact};
 use crate::math::vec3::Vec3;
-use crate::rigid::collider::Collider;
+use crate::rigid::collider::{Collider, Material};
 use crate::rigid::response::resolve_contact;
 use crate::rigid::rigid_body::RigidBody;
 
@@ -85,8 +85,8 @@ impl World {
                     continue;
                 }
 
-                let elasticity_a: f64 = collider_a.elasticity;
-                let elasticity_b: f64 = collider_b.elasticity;
+                let material_a: Material = collider_a.material;
+                let material_b: Material = collider_b.material;
 
                 let found: Option<Contact> = find_contact(
                     &collider_a.shape,
@@ -96,7 +96,8 @@ impl World {
                 );
 
                 if let Some(contact) = found {
-                    resolve_contact(body_a, elasticity_a, body_b, elasticity_b, &contact);
+                    let rest_speed: f64 = 2.0 * self.gravity.magnitude() * self.dt;
+                    resolve_contact(body_a, material_a, body_b, material_b, &contact, rest_speed);
                 }
             }
         }
@@ -368,5 +369,96 @@ mod tests {
         let velocity_b: f64 = world.rigid_bodies[b].velocity.x;
         assert_eq!(velocity_a, 2.0);
         assert_eq!(velocity_b, 0.0);
+    }
+
+    #[test]
+    fn test_world_ball_comes_to_rest_on_floor() {
+        let mut world: World = World::new(earth_gravity());
+        world.add_rigid_body(floor());
+        let ball: usize = world.add_rigid_body(ball_at(Vec3::new(0.0, 0.0, 10.0)));
+        for _ in 0..200 {
+            world.step();
+        }
+        let velocity_z: f64 = world.rigid_bodies[ball].velocity.z;
+        assert!(velocity_z.abs() < 1e-9, "velocity.z was {}", velocity_z);
+    }
+
+    #[test]
+    fn test_world_friction_stops_ball_sliding_on_floor() {
+        let mut world: World = World::new(earth_gravity());
+        world.add_rigid_body(floor());
+        let ball: usize = world.add_rigid_body(
+            ball_at(Vec3::new(0.0, 0.0, 1.0)).with_velocity(Vec3::new(2.0, 0.0, 0.0)),
+        );
+        for _ in 0..50 {
+            world.step();
+        }
+        let body: &RigidBody = &world.rigid_bodies[ball];
+        assert!(
+            body.velocity.x.abs() < 1e-9,
+            "velocity.x was {}",
+            body.velocity.x
+        );
+        assert!(body.position.x > 0.0);
+    }
+
+    #[test]
+    fn test_world_zero_grip_ball_keeps_sliding() {
+        let mut world: World = World::new(earth_gravity());
+        world.add_rigid_body(floor());
+        let ball: usize = world.add_rigid_body(
+            RigidBody::new(Vec3::new(0.0, 0.0, 1.0))
+                .with_velocity(Vec3::new(2.0, 0.0, 0.0))
+                .with_colliders(vec![
+                    Collider::new(Shape::Sphere { radius: 1.0 }).with_grip(0.0),
+                ]),
+        );
+        for _ in 0..50 {
+            world.step();
+        }
+        let velocity_x: f64 = world.rigid_bodies[ball].velocity.x;
+        assert!(
+            (velocity_x - 2.0).abs() < 1e-9,
+            "velocity.x was {}",
+            velocity_x
+        );
+    }
+
+    #[test]
+    fn test_world_friction_slows_ball_like_the_viewer() {
+        let floor: RigidBody = RigidBody::new(Vec3::zeros())
+            .with_is_static(true)
+            .with_colliders(vec![
+                Collider::new(Shape::Plane {
+                    normal: Vec3::new(0.0, 0.0, 1.0),
+                })
+                .with_grip(0.1),
+            ]);
+        let ball: RigidBody = RigidBody::new(Vec3::new(0.0, 0.0, 10.0))
+            .with_velocity(Vec3::new(5.0, 0.0, 0.0))
+            .with_colliders(vec![
+                Collider::new(Shape::Sphere { radius: 1.0 }).with_grip(0.1),
+            ]);
+
+        let mut world: World = World::new(earth_gravity());
+        world.add_rigid_body(floor);
+        let id: usize = world.add_rigid_body(ball);
+
+        let checkpoints: [(usize, f64); 3] = [(14, 2.52788), (36, 0.620816), (53, 0.0)];
+        let mut steps_taken: usize = 0;
+        for (steps, expected) in checkpoints {
+            while steps_taken < steps {
+                world.step();
+                steps_taken += 1;
+            }
+            let velocity_x: f64 = world.rigid_bodies[id].velocity.x;
+            assert!(
+                (velocity_x - expected).abs() < 1e-9,
+                "after {} steps velocity.x was {}, expected {}",
+                steps,
+                velocity_x,
+                expected
+            );
+        }
     }
 }

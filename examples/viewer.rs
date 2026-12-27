@@ -21,7 +21,7 @@ fn draw_plane(position: Vec3, normal: Vec3) {
     let side_1: Vec3 = normal.cross(helper).normalize();
     let side_2: Vec3 = normal.cross(side_1);
 
-    for i in -20..20 {
+    for i in -20..=20 {
         let offset: f64 = i as f64;
         let mut middle: Vec3 = position + side_2 * offset;
         draw_line_3d(
@@ -60,7 +60,7 @@ async fn main() {
 
     world.add_rigid_body(
         RigidBody::new(Vec3::new(-8.0, 0.0, 10.0))
-            .with_velocity(Vec3::new(2.0, 0.0, 0.0))
+            .with_velocity(Vec3::new(5.0, 0.0, 0.0))
             .with_colliders(vec![Collider::new(Shape::Sphere { radius: 1.0 })]),
     );
 

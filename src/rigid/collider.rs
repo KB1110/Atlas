@@ -1,10 +1,30 @@
 use crate::collision::shape::Shape;
 use crate::math::vec3::Vec3;
 
+#[derive(Clone, Copy)]
+pub struct Material {
+    pub elasticity: f64,
+    pub grip: f64,
+}
+
+impl Material {
+    pub fn new(elasticity: f64) -> Self {
+        return Material {
+            elasticity,
+            grip: 0.5,
+        };
+    }
+
+    pub fn with_grip(mut self, grip: f64) -> Self {
+        self.grip = grip;
+        return self;
+    }
+}
+
 pub struct Collider {
     pub shape: Shape,
     pub offset: Vec3,
-    pub elasticity: f64,
+    pub material: Material,
     pub enabled: bool,
 }
 
@@ -13,7 +33,7 @@ impl Collider {
         return Collider {
             shape: shape,
             offset: Vec3::zeros(),
-            elasticity: 0.8,
+            material: Material::new(0.8).with_grip(0.5),
             enabled: true,
         };
     }
@@ -23,8 +43,18 @@ impl Collider {
         return self;
     }
 
+    pub fn with_material(mut self, material: Material) -> Self {
+        self.material = material;
+        return self;
+    }
+
     pub fn with_elasticity(mut self, elasticity: f64) -> Self {
-        self.elasticity = elasticity;
+        self.material.elasticity = elasticity;
+        return self;
+    }
+
+    pub fn with_grip(mut self, grip: f64) -> Self {
+        self.material.grip = grip;
         return self;
     }
 
@@ -45,7 +75,7 @@ mod tests {
             (collider.offset.x, collider.offset.y, collider.offset.z),
             (0.0, 0.0, 0.0)
         );
-        assert_eq!(collider.elasticity, 0.8);
+        assert_eq!(collider.material.elasticity, 0.8);
         assert!(collider.enabled);
     }
 
@@ -76,7 +106,7 @@ mod tests {
     #[test]
     fn test_collider_with_elasticity() {
         let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 }).with_elasticity(0.3);
-        assert_eq!(collider.elasticity, 0.3);
+        assert_eq!(collider.material.elasticity, 0.3);
     }
 
     #[test]
@@ -92,7 +122,69 @@ mod tests {
             .with_elasticity(0.5)
             .with_enabled(false);
         assert_eq!(collider.offset.z, 2.0);
-        assert_eq!(collider.elasticity, 0.5);
+        assert_eq!(collider.material.elasticity, 0.5);
         assert!(!collider.enabled);
+    }
+
+    #[test]
+    fn test_material_new_defaults() {
+        let material: Material = Material::new(0.3);
+        assert_eq!(material.elasticity, 0.3);
+        assert_eq!(material.grip, 0.5);
+    }
+
+    #[test]
+    fn test_material_with_grip() {
+        let material: Material = Material::new(0.3).with_grip(0.9);
+        assert_eq!(material.elasticity, 0.3);
+        assert_eq!(material.grip, 0.9);
+    }
+
+    #[test]
+    fn test_material_is_copied() {
+        let original: Material = Material::new(0.3);
+        let mut copy: Material = original;
+        copy.grip = 0.9;
+        assert_eq!(original.grip, 0.5);
+        assert_eq!(copy.grip, 0.9);
+    }
+
+    #[test]
+    fn test_collider_new_default_grip() {
+        let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 });
+        assert_eq!(collider.material.grip, 0.5);
+    }
+
+    #[test]
+    fn test_collider_with_grip() {
+        let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 }).with_grip(0.2);
+        assert_eq!(collider.material.grip, 0.2);
+        assert_eq!(collider.material.elasticity, 0.8);
+    }
+
+    #[test]
+    fn test_collider_with_material() {
+        let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 })
+            .with_material(Material::new(0.1).with_grip(0.7));
+        assert_eq!(collider.material.elasticity, 0.1);
+        assert_eq!(collider.material.grip, 0.7);
+    }
+
+    #[test]
+    fn test_collider_with_elasticity_keeps_grip() {
+        let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 })
+            .with_grip(0.2)
+            .with_elasticity(0.3);
+        assert_eq!(collider.material.elasticity, 0.3);
+        assert_eq!(collider.material.grip, 0.2);
+    }
+
+    #[test]
+    fn test_collider_with_material_replaces_earlier_settings() {
+        let collider: Collider = Collider::new(Shape::Sphere { radius: 1.0 })
+            .with_grip(0.2)
+            .with_material(Material::new(0.1));
+        assert_eq!(collider.material.elasticity, 0.1);
+        assert_eq!(collider.material.grip, 0.5);
     }
 }

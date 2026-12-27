@@ -34,6 +34,14 @@ impl Vec3 {
     pub fn dot(&self, other: Self) -> f64 {
         return self.x * other.x + self.y * other.y + self.z * other.z;
     }
+
+    pub fn cross(&self, other: Self) -> Self {
+        let x: f64 = self.y * other.z - self.z * other.y;
+        let y: f64 = self.z * other.x - self.x * other.z;
+        let z: f64 = self.x * other.y - self.y * other.x;
+
+        return Vec3::new(x, y, z);
+    }
 }
 
 impl Add<Vec3> for Vec3 {

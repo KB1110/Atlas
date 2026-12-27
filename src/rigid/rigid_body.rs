@@ -4,7 +4,7 @@ use crate::rigid::collider::Collider;
 pub struct RigidBody {
     pub position: Vec3,
     pub velocity: Vec3,
-    pub mass: f64,
+    mass: f64,
     pub is_static: bool,
     pub colliders: Vec<Collider>,
 }
@@ -26,6 +26,7 @@ impl RigidBody {
     }
 
     pub fn with_mass(mut self, mass: f64) -> Self {
+        assert!(mass > 0.0 && mass.is_finite(), "Invalid mass: {}", mass);
         self.mass = mass;
         return self;
     }
@@ -38,6 +39,18 @@ impl RigidBody {
     pub fn with_colliders(mut self, colliders: Vec<Collider>) -> Self {
         self.colliders = colliders;
         return self;
+    }
+
+    pub fn mass(&self) -> f64 {
+        return self.mass;
+    }
+
+    pub fn inverse_mass(&self) -> f64 {
+        if self.is_static {
+            return 0.0;
+        } else {
+            return 1.0 / self.mass;
+        }
     }
 }
 
@@ -107,5 +120,78 @@ mod tests {
         assert_eq!(body.mass, 3.0);
         assert!(body.is_static);
         assert_eq!(body.colliders.len(), 1);
+    }
+
+    #[test]
+    fn test_rigid_body_mass_getter_default() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros());
+        assert_eq!(body.mass(), 1.0);
+    }
+
+    #[test]
+    fn test_rigid_body_mass_getter_after_with_mass() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(4.0);
+        assert_eq!(body.mass(), 4.0);
+    }
+
+    #[test]
+    fn test_rigid_body_static_keeps_mass() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros())
+            .with_mass(4.0)
+            .with_is_static(true);
+        assert_eq!(body.mass(), 4.0);
+    }
+
+    #[test]
+    fn test_rigid_body_inverse_mass_default() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros());
+        assert_eq!(body.inverse_mass(), 1.0);
+    }
+
+    #[test]
+    fn test_rigid_body_inverse_mass() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(4.0);
+        assert_eq!(body.inverse_mass(), 0.25);
+    }
+
+    #[test]
+    fn test_rigid_body_inverse_mass_static_is_zero() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros())
+            .with_mass(4.0)
+            .with_is_static(true);
+        assert_eq!(body.inverse_mass(), 0.0);
+    }
+
+    #[test]
+    fn test_rigid_body_inverse_mass_back_to_dynamic() {
+        let body: RigidBody = RigidBody::new(Vec3::zeros())
+            .with_mass(2.0)
+            .with_is_static(true)
+            .with_is_static(false);
+        assert_eq!(body.inverse_mass(), 0.5);
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid mass")]
+    fn test_rigid_body_with_mass_zero_panics() {
+        let _body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(0.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid mass")]
+    fn test_rigid_body_with_mass_negative_panics() {
+        let _body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(-1.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid mass")]
+    fn test_rigid_body_with_mass_infinite_panics() {
+        let _body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(f64::INFINITY);
+    }
+
+    #[test]
+    #[should_panic(expected = "Invalid mass")]
+    fn test_rigid_body_with_mass_nan_panics() {
+        let _body: RigidBody = RigidBody::new(Vec3::zeros()).with_mass(f64::NAN);
     }
 }

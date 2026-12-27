@@ -16,7 +16,7 @@ impl World {
         };
     }
 
-    pub fn with_dt(mut self, dt: f64) -> Self {
+    pub fn dt(mut self, dt: f64) -> Self {
         self.update_dt(dt);
         return self;
     }
@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn test_world_with_dt() {
-        let world: World = World::new(earth_gravity()).with_dt(0.01);
+        let world: World = World::new(earth_gravity()).dt(0.01);
         assert_eq!(world.dt, 0.01);
     }
 
